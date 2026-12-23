@@ -115,7 +115,8 @@ function under_rate_limit(string $dir, string $key, int $max, int $window): bool
     return $allowed;
 }
 
-function turnstile_passed(string $secret, string $token, string $ip, string $url): bool
+/** Siteverify's answer for this token, or null if it did not pass. */
+function turnstile_result(string $secret, string $token, string $ip, string $url): ?array
 {
     $body = http_build_query(['secret' => $secret, 'response' => $token, 'remoteip' => $ip]);
 
@@ -138,7 +139,7 @@ function turnstile_passed(string $secret, string $token, string $ip, string $url
     }
 
     $result = is_string($reply) ? json_decode($reply, true) : null;
-    return is_array($result) && ($result['success'] ?? false) === true;
+    return is_array($result) && ($result['success'] ?? false) === true ? $result : null;
 }
 
 /** Plain text mail. Every header value here comes from config or a validated address. */
@@ -184,7 +185,8 @@ if ($secret === '' || $to === '' || $from === '') {
 
 // Cloudflare's published test secrets accept or reject everything. Refuse them
 // unless the config says this is a test.
-if (preg_match('/^[123]x0{10,}/', $secret) === 1 && ($config['allow_test_keys'] ?? false) !== true) {
+$testKey = preg_match('/^[123]x0{10,}/', $secret) === 1;
+if ($testKey && ($config['allow_test_keys'] ?? false) !== true) {
     error_log('[contact] test secret key in use without allow_test_keys');
     respond(503, 'unavailable');
 }
@@ -228,7 +230,20 @@ if (!$allowed) {
 
 $token = field('cf-turnstile-response');
 $verifyUrl = (string) ($config['siteverify_url'] ?? SITEVERIFY_URL);
-if ($token === '' || strlen($token) > 2048 || !turnstile_passed($secret, $token, $ip, $verifyUrl)) {
+$result = $token === '' || strlen($token) > 2048
+    ? null
+    : turnstile_result($secret, $token, $ip, $verifyUrl);
+if ($result === null) {
+    respond(400, 'challenge');
+}
+// The token must come from this form on this site. Cloudflare's test keys send
+// placeholder values, so there is nothing to compare during a test.
+$hostnames = (array) ($config['hostnames'] ?? ['ntacpa.com']);
+if (
+    !$testKey
+    && (($result['action'] ?? '') !== 'contact' || !in_array($result['hostname'] ?? '', $hostnames, true))
+) {
+    error_log('[contact] challenge passed for an unexpected action or hostname');
     respond(400, 'challenge');
 }
 
