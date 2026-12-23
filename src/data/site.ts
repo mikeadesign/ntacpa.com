@@ -95,7 +95,7 @@ export const credentials: Credential[] = [
   {
     short: 'Certified Public Accountant',
     long: 'Certified Public Accountant',
-    value: 'since 1983',
+    value: 'Since 1983',
     featured: true,
     featuredOrder: 1,
   },
@@ -112,7 +112,7 @@ export const credentials: Credential[] = [
   {
     short: 'Series 27 — Financial & Operations Principal',
     long: 'Series 27 — Financial & Operations Principal',
-    value: 'since 1986',
+    value: 'Since 1986',
     featured: true,
     featuredOrder: 2,
     group: 'supervisory',
@@ -120,7 +120,7 @@ export const credentials: Credential[] = [
   {
     short: 'Series 30 — NFA Branch Manager',
     long: 'Series 30 — NFA Branch Manager',
-    value: 'since 2021',
+    value: 'Since 2021',
     featured: true,
     featuredOrder: 3,
     group: 'supervisory',
@@ -212,10 +212,10 @@ export const serviceGroups: ServiceGroup[] = [
         name: 'IRS notices & audit support',
         homeName: 'IRS notices & audits',
         summary:
-          'Notices, examinations, and audit support. I assist with composing your written response.',
+          'Notices and audit support. I assist with composing your written response.',
         detail:
           'When the IRS sends a notice or a query, I will assist with composing your answer: working out what is actually being asked, assembling the documentation that supports it, and drafting a written response that addresses it.',
-        tag: 'NOTICES · EXAMINATIONS · WRITTEN RESPONSES',
+        tag: 'NOTICES · AUDITS · WRITTEN RESPONSES',
         homeFeatured: true,
       },
     ],
