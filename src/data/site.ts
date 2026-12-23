@@ -247,8 +247,8 @@ export const serviceGroups: ServiceGroup[] = [
         homeFeatured: true,
       },
       {
-        name: 'Hedge fund accounting',
-        homeName: 'Hedge fund accounting',
+        name: 'Hedge Fund accounting',
+        homeName: 'Hedge Fund accounting',
         summary: 'NAV support, allocations, and year-end packages for auditors.',
         detail:
           'NAV support, partner allocations, incentive and management fee calculations, and year-end packages assembled the way auditors want to receive them.',
