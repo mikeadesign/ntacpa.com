@@ -49,8 +49,8 @@ inquiry to the practice and keeps no copy. To turn it on:
 1. Create a Cloudflare Turnstile widget for `ntacpa.com`.
 2. Build with `PUBLIC_TURNSTILE_SITE_KEY` set in `.env`, then upload `dist/`.
 3. Copy [`server/nta-contact-config.example.php`](server/nta-contact-config.example.php)
-   to the host as `nta-contact-config.php`, one level above the web root, and
-   add the Turnstile secret key.
+   to the host as `nta-contact-config.php`, beside `public_html` rather than
+   inside it, and add the Turnstile secret key.
 4. Make sure the `contact@ntacpa.com` mailbox exists and the domain has SPF.
 5. Add the Turnstile sentence to Site policies.
 

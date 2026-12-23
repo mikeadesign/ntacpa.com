@@ -2,9 +2,11 @@
 /**
  * Settings for public/contact.php.
  *
- * Copy this to the web host as nta-contact-config.php, one level ABOVE the web
- * root (for a main domain that is beside public_html, not inside it), and fill
- * in the secret key there. Never commit the filled in copy.
+ * Copy this to the web host as nta-contact-config.php, outside every web root,
+ * and fill in the secret key there. Beside public_html is right: the script
+ * looks one and two folders above the site's web root, so that also covers a
+ * site that lives in a folder inside public_html. Never commit the filled in
+ * copy.
  */
 return [
     // Cloudflare dashboard > Turnstile > your widget > secret key.
