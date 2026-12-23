@@ -156,8 +156,8 @@ exam-history record. Also resolved, confirmed directly by Nicholas: no PTIN is
 displayed, no limitation-of-liability clause is needed, AML/PATRIOT Act
 compliance stays off the Services page (dropped on purpose, not missed), the
 Terms of Use governing-law state is **Illinois** (confirmed on its own, not
-inferred from licensure), and the formal Circular 230 disclosure is inserted
-as provided.
+inferred from licensure), and the formal Circular 230 disclosure has been
+removed (the short statement about written advice stays).
 
 ## Where this deviates from the comps
 

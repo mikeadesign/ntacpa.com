@@ -94,7 +94,7 @@ Voice, confirmed and binding:
 - **No limitation-of-liability clause needed**, confirmed directly by Nicholas. The governing-law `[CONFIRM]` block on Site policies now asks only for the state, not the clause.
 - **AML / PATRIOT Act compliance stays off Services**, confirmed directly by Nicholas — dropped on purpose, not a gap to fill.
 - **Governing-law state: Illinois**, confirmed directly by Nicholas — a separate confirmation from `licensureJurisdiction`, not inferred from it, even though the two coincide. Both the state and the liability-clause question on that Site policies block are now resolved; the `[CONFIRM]` block is gone.
-- **Circular 230 wording: inserted verbatim**, confirmed by Nicholas as the text as intended, not a transcription error as first suspected. It reads unusually for a standalone marketing page (references "this Agreement," which only exists once someone is a client) because it's boilerplate carried over from the engagement letter — flagged once, confirmed final, used as given.
+- **Formal Circular 230 disclosure removed**, approved by Nicholas on December 23, 2026. It was boilerplate from the engagement letter tied to rules that changed in 2014. The plain statement about written advice on the tax advice notice stays.
 
 ## Product Principles
 
