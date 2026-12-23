@@ -26,17 +26,8 @@ export const site = {
      (Aug 2026) — same value as licensureJurisdiction above, confirmed as its
      own answer, not inferred from it. */
   governingLawState: 'Illinois',
-} as const;
-
-/* ── PENDING — unresolved before ship ──────────────────────────────────────
-   Handoff README, "Open Items". Do not treat these as final copy.
-     1. Legal effective date — both legal pages.
-   The remaining [CONFIRM] blocks in the legal pages are marked inline there.
-   (Series 27 registration year, licensure jurisdiction, and the governing-law
-   state were here too — all confirmed by Nicholas directly, so they're now
-   literals in `site` / the page templates instead.) */
-export const pending = {
-  legalEffectiveDate: '[DATE]',
+  /* Both legal pages. Nicholas approved them on December 22, 2026. */
+  legalEffectiveDate: 'December 22, 2026',
 } as const;
 
 export type NavLink = { label: string; href: string };

@@ -135,15 +135,10 @@ stated as named rules in [`DESIGN.md`](DESIGN.md):
 
 ## Before this ships
 
-Two things are unresolved and are deliberately visible in the UI rather than
-guessed at. The remaining placeholders live in `pending` in
-[`src/data/site.ts`](src/data/site.ts).
+One thing is unresolved and is deliberately visible in the UI rather than
+guessed at.
 
-1. **Legal review.** Three `[CONFIRM]` blocks across the two legal pages —
-   IP anonymization and the cookie banner, analytics and inquiry retention,
-   and applicable state privacy statute — plus the legal effective date.
-   **This copy is drafted, not reviewed. Route it to counsel before launch.**
-2. **The contact form has no transport.** The intake decision is made — email
+1. **The contact form has no transport.** The intake decision is made — email
    straight to Nicholas via a form service — but nothing is wired yet. Set
    `PUBLIC_CONTACT_ENDPOINT` (see `.env.example`); the specific service is
    still unchosen. Until it is set the form does *not* fake a success — it
@@ -153,7 +148,8 @@ One more item is not a code change but must not be missed: **the cutover has to
 preserve ntacpa.com's existing URLs**. That inventory has not been gathered yet
 and needs auditing against the live site before launch, not assuming.
 
-Resolved since the handoff: licensure jurisdiction (**Illinois**), the Series 27
+Resolved since the handoff: the legal pages (approved by Nicholas, effective
+**December 22, 2026**; no lawyer has reviewed them), licensure jurisdiction (**Illinois**), the Series 27
 registration year (**1986**), the phone number, the email address, and the full
 credentials list, which was verified against Nicholas's official FINRA/NFA
 exam-history record. Also resolved, confirmed directly by Nicholas: no PTIN is

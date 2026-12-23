@@ -1,7 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import '../styles/legal.css';
-import { site, pending } from '../data/site';
+import { site } from '../data/site';
 import { withBase } from '../utils/url';
 ---
 
@@ -19,11 +19,7 @@ import { withBase } from '../utils/url';
       What this website is, what it isn't, and where the line sits between reading a page here and
       being a client.
     </p>
-    <p class="label legal__effective">EFFECTIVE {pending.legalEffectiveDate}</p>
-    <p class="confirm-note measure-64 legal__draft">
-      Draft for your review. I am not a lawyer and this text has not been reviewed by one — the
-      bracketed notes mark what needs your confirmation before this page goes live.
-    </p>
+    <p class="label legal__effective">EFFECTIVE {site.legalEffectiveDate}</p>
 
     <div class="legal__body">
       <section>
