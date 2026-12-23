@@ -175,7 +175,7 @@ export const serviceGroups: ServiceGroup[] = [
         name: 'Business tax preparation',
         homeName: 'Business tax preparation',
         summary:
-          'Sole proprietors through LLCs, C and S corporations, and partnerships.',
+          'Sole proprietors, LLCs, C Corporations & S corporations, and partnerships.',
         detail:
           'LLC, partnership, and corporate returns, with the year-end adjustments made before the return rather than after the notice.',
         tag: 'SOLE PROPRIETORS · PARTNERSHIPS · LLCS · CORPORATIONS',
