@@ -29,11 +29,7 @@
   }
 
   .legal__effective {
-    margin-bottom: 8px;
-  }
-
-  .legal__draft {
-    font-size: var(--type-small);
+    text-transform: uppercase;
     margin-bottom: 56px;
   }
 
@@ -87,8 +83,7 @@
     line-height: var(--leading-relaxed);
   }
 
-  .legal__p + .legal__p,
-  .legal__p + .confirm-note {
+  .legal__p + .legal__p {
     margin-top: 14px;
   }
 
@@ -118,7 +113,7 @@
     .legal {
       padding-block: 40px 56px;
     }
-    .legal__draft {
+    .legal__effective {
       margin-bottom: 32px;
     }
     .toc {
