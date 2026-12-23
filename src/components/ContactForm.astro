@@ -5,9 +5,10 @@
  * State is local to this component: `form` → `sent`, with a reset back.
  * It is a panel swap, not a navigation.
  *
- * TRANSPORT: the prototype had no endpoint wired. Set PUBLIC_CONTACT_ENDPOINT
- * in .env to the URL that should receive the POST (a form service, a mail
- * function, whatever the practice ends up using). Until it is set the form
+ * TRANSPORT: the form posts to public/contact.php, which runs on the web host
+ * and emails the practice. Spam protection is Cloudflare Turnstile, so a
+ * production build also needs PUBLIC_TURNSTILE_SITE_KEY (see .env.example).
+ * Without a key, and on the GitHub Pages preview (no PHP there), the form
  * refuses to pretend it sent anything and shows the fallback panel instead.
  *
  * The error panel is an addition, not something the comps specified — it
@@ -15,9 +16,16 @@
  */
 import { site } from '../data/site';
 import { legalLinks } from '../data/site';
-import { withBase } from '../utils/url';
+import { withBase, isPreviewBuild } from '../utils/url';
 
-const endpoint = import.meta.env.PUBLIC_CONTACT_ENDPOINT ?? '';
+/* Cloudflare's published always-passes test key, for `astro dev` only. */
+const TEST_SITE_KEY = '1x00000000000000000000AA';
+const siteKey =
+  import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || (import.meta.env.DEV ? TEST_SITE_KEY : '');
+const endpoint =
+  siteKey && !isPreviewBuild()
+    ? import.meta.env.PUBLIC_CONTACT_ENDPOINT || withBase('/contact.php')
+    : '';
 const taxNotice = legalLinks[1]!;
 ---
 
@@ -25,12 +33,26 @@ const taxNotice = legalLinks[1]!;
   <form class="panel form" novalidate data-state="form">
     <label class="field">
       <span class="label label--eyebrow field__label">NAME</span>
-      <input type="text" name="name" required autocomplete="name" placeholder="Your name" />
+      <input
+        type="text"
+        name="name"
+        required
+        maxlength="100"
+        autocomplete="name"
+        placeholder="Your name"
+      />
     </label>
 
     <label class="field">
       <span class="label label--eyebrow field__label">EMAIL</span>
-      <input type="email" name="email" required autocomplete="email" placeholder="you@example.com" />
+      <input
+        type="email"
+        name="email"
+        required
+        maxlength="254"
+        autocomplete="email"
+        placeholder="you@example.com"
+      />
     </label>
 
     <label class="field">
@@ -39,8 +61,16 @@ const taxNotice = legalLinks[1]!;
         name="message"
         rows="8"
         required
+        maxlength="5000"
         placeholder="What you need, and any deadline you're working against."></textarea>
     </label>
+
+    {/* Trap field for bots. Off screen and out of the tab order. */}
+    <div class="trap" aria-hidden="true">
+      <label>Leave this empty<input type="text" name="nta_hp" tabindex="-1" autocomplete="off" /></label>
+    </div>
+
+    {endpoint && <div class="cf-turnstile" data-sitekey={siteKey} data-size="flexible" data-theme="light" />}
 
     <button type="submit" class="btn btn--navy btn--md">Start a conversation</button>
 
@@ -48,7 +78,7 @@ const taxNotice = legalLinks[1]!;
 
     <p class="fine">
       Nothing you send here is a client engagement until we both say so in writing. Please don't
-      include Social Security numbers or account numbers in a first message.
+      include Social Security numbers, account numbers, or tax documents in a first message.
       <a href={withBase(taxNotice.href)}>Read the tax advice notice.</a>
     </p>
   </form>
@@ -71,6 +101,8 @@ const taxNotice = legalLinks[1]!;
   </div>
 </div>
 
+{endpoint && <script is:inline async defer src="https://challenges.cloudflare.com/turnstile/v0/api.js" />}
+
 <style>
   .panel {
     background: var(--surface-sunken);
@@ -87,6 +119,11 @@ const taxNotice = legalLinks[1]!;
     display: flex;
     flex-direction: column;
     gap: 24px;
+  }
+
+  .trap {
+    position: absolute;
+    left: -9999px;
   }
 
   .field {
@@ -182,6 +219,10 @@ const taxNotice = legalLinks[1]!;
       if (panel !== form) panel.focus();
     };
 
+    // A Turnstile token works once, so ask for a fresh one after every attempt.
+    const resetChallenge = () =>
+      (window as Window & { turnstile?: { reset: () => void } }).turnstile?.reset();
+
     const fail = (message: string) => {
       error.textContent = message;
       error.hidden = false;
@@ -194,10 +235,14 @@ const taxNotice = legalLinks[1]!;
       if (!form.reportValidity()) return;
 
       if (!endpoint) {
-        console.warn(
-          '[contact] PUBLIC_CONTACT_ENDPOINT is not set — the form has no transport wired up.',
-        );
+        console.warn('[contact] no transport on this build.');
         show(unavailable);
+        return;
+      }
+
+      const data = new FormData(form);
+      if (!data.get('cf-turnstile-response')) {
+        fail('The spam check is still loading. Please wait a moment and try again.');
         return;
       }
 
@@ -208,8 +253,16 @@ const taxNotice = legalLinks[1]!;
         const response = await fetch(endpoint, {
           method: 'POST',
           headers: { Accept: 'application/json' },
-          body: new FormData(form),
+          body: data,
         });
+        if (response.status === 503) {
+          show(unavailable);
+          return;
+        }
+        if (response.status === 429) {
+          fail('Too many tries from this connection. Please call, or email the address on the left.');
+          return;
+        }
         if (!response.ok) throw new Error(`Request failed: ${response.status}`);
         form.reset();
         show(sent);
@@ -217,6 +270,7 @@ const taxNotice = legalLinks[1]!;
         console.error('[contact] submission failed', err);
         fail('That didn’t send. Please try again, or email the address on the left.');
       } finally {
+        resetChallenge();
         submit.disabled = false;
         submit.textContent = 'Start a conversation';
       }

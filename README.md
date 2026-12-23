@@ -41,6 +41,22 @@ changing anything visual or factual:
   named rules. `.impeccable/design.json` is its sidecar (tonal ramps, motion,
   and renderable component snippets).
 
+## Contact form
+
+The form posts to [`public/contact.php`](public/contact.php), which emails the
+inquiry to the practice and keeps no copy. To turn it on:
+
+1. Create a Cloudflare Turnstile widget for `ntacpa.com`.
+2. Build with `PUBLIC_TURNSTILE_SITE_KEY` set in `.env`, then upload `dist/`.
+3. Copy [`server/nta-contact-config.example.php`](server/nta-contact-config.example.php)
+   to the host as `nta-contact-config.php`, one level above the web root, and
+   add the Turnstile secret key.
+4. Make sure the `contact@ntacpa.com` mailbox exists and the domain has SPF.
+5. Add the Turnstile sentence to Site policies.
+
+It needs PHP, so it does not send from `npm run dev` or the GitHub Pages
+preview.
+
 ## Beta preview
 
 Every push to `main` deploys to **https://mikeadesign.github.io/ntacpa.com/**
@@ -138,11 +154,9 @@ stated as named rules in [`DESIGN.md`](DESIGN.md):
 One thing is unresolved and is deliberately visible in the UI rather than
 guessed at.
 
-1. **The contact form has no transport.** The intake decision is made — email
-   straight to Nicholas via a form service — but nothing is wired yet. Set
-   `PUBLIC_CONTACT_ENDPOINT` (see `.env.example`); the specific service is
-   still unchosen. Until it is set the form does *not* fake a success — it
-   shows a panel pointing at the phone number and email instead.
+1. **The contact form is built but not switched on.** It needs the Turnstile
+   keys, the settings file on the host, and the mailbox. See
+   [Contact form](#contact-form) above.
 
 One more item is not a code change but must not be missed: **the cutover has to
 preserve ntacpa.com's existing URLs**. That inventory has not been gathered yet
