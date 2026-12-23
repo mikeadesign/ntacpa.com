@@ -46,8 +46,9 @@ changing anything visual or factual:
 The form posts to [`public/contact.php`](public/contact.php), which emails the
 inquiry to the practice and keeps no copy. To turn it on:
 
-1. Create a Cloudflare Turnstile widget for `ntacpa.com`.
-2. Build with `PUBLIC_TURNSTILE_SITE_KEY` set in `.env`, then upload `dist/`.
+1. Check that the Turnstile widget in Cloudflare lists `ntacpa.com` as a
+   hostname. Its site key is already in `src/data/site.ts`.
+2. Build, then upload `dist/`.
 3. Copy [`server/nta-contact-config.example.php`](server/nta-contact-config.example.php)
    to the host as `nta-contact-config.php`, beside `public_html` rather than
    inside it, and add the Turnstile secret key.
@@ -154,7 +155,7 @@ One thing is unresolved and is deliberately visible in the UI rather than
 guessed at.
 
 1. **The contact form is built but not switched on.** It needs the Turnstile
-   keys, the settings file on the host, and the mailbox. See
+   secret key, the settings file on the host, and the mailbox. See
    [Contact form](#contact-form) above.
 
 One more item is not a code change but must not be missed: **the cutover has to
