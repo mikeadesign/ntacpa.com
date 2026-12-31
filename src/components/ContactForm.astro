@@ -6,9 +6,8 @@
  * It is a panel swap, not a navigation.
  *
  * TRANSPORT: the form posts to public/contact.php, which runs on the web host
- * and emails the practice. Spam protection is Cloudflare Turnstile, so a
- * production build also needs PUBLIC_TURNSTILE_SITE_KEY (see .env.example).
- * Without a key, and on the GitHub Pages preview (no PHP there), the form
+ * and emails the practice. Spam protection is Cloudflare Turnstile; the site
+ * key is in data/site.ts. On the GitHub Pages preview (no PHP there) the form
  * refuses to pretend it sent anything and shows the fallback panel instead.
  *
  * The error panel is an addition, not something the comps specified — it
@@ -21,11 +20,11 @@ import { withBase, isPreviewBuild } from '../utils/url';
 /* Cloudflare's published always-passes test key, for `astro dev` only. */
 const TEST_SITE_KEY = '1x00000000000000000000AA';
 const siteKey =
-  import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || (import.meta.env.DEV ? TEST_SITE_KEY : '');
-const endpoint =
-  siteKey && !isPreviewBuild()
-    ? import.meta.env.PUBLIC_CONTACT_ENDPOINT || withBase('/contact.php')
-    : '';
+  import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ||
+  (import.meta.env.DEV ? TEST_SITE_KEY : site.turnstileSiteKey);
+const endpoint = isPreviewBuild()
+  ? ''
+  : import.meta.env.PUBLIC_CONTACT_ENDPOINT || withBase('/contact.php');
 const taxNotice = legalLinks[1]!;
 ---
 
@@ -70,7 +69,7 @@ const taxNotice = legalLinks[1]!;
       <label>Leave this empty<input type="text" name="nta_hp" tabindex="-1" autocomplete="off" /></label>
     </div>
 
-    {endpoint && <div class="cf-turnstile" data-sitekey={siteKey} data-size="flexible" data-theme="light" />}
+    {endpoint && <div data-turnstile data-sitekey={siteKey} />}
 
     <button type="submit" class="btn btn--navy btn--md">Start a conversation</button>
 
@@ -100,8 +99,6 @@ const taxNotice = legalLinks[1]!;
     <button type="button" class="btn btn--outline" data-form-reset>Back to the form</button>
   </div>
 </div>
-
-{endpoint && <script is:inline async defer src="https://challenges.cloudflare.com/turnstile/v0/api.js" />}
 
 <style>
   .panel {
@@ -219,9 +216,34 @@ const taxNotice = legalLinks[1]!;
       if (panel !== form) panel.focus();
     };
 
-    // A Turnstile token works once, so ask for a fresh one after every attempt.
-    const resetChallenge = () =>
-      (window as Window & { turnstile?: { reset: () => void } }).turnstile?.reset();
+    // Render the widget ourselves and keep its id: a token works once, so it is
+    // reset after every attempt.
+    type Turnstile = {
+      render: (el: HTMLElement, options: Record<string, string>) => string;
+      reset: (id: string) => void;
+    };
+    const turnstileWindow = window as Window & { turnstile?: Turnstile };
+    const challenge = root.querySelector<HTMLElement>('[data-turnstile]');
+    let widgetId: string | undefined;
+
+    if (challenge) {
+      const script = document.createElement('script');
+      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      script.async = true;
+      script.addEventListener('load', () => {
+        widgetId = turnstileWindow.turnstile?.render(challenge, {
+          sitekey: challenge.dataset.sitekey!,
+          action: 'contact',
+          size: 'flexible',
+          theme: 'light',
+        });
+      });
+      document.head.append(script);
+    }
+
+    const resetChallenge = () => {
+      if (widgetId) turnstileWindow.turnstile?.reset(widgetId);
+    };
 
     const fail = (message: string) => {
       error.textContent = message;

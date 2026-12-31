@@ -11,6 +11,8 @@
 return [
     // Cloudflare dashboard > Turnstile > your widget > secret key.
     'turnstile_secret' => '',
+    // Site names a passed check may come from. Live: ntacpa.com only.
+    'hostnames' => ['ntacpa.com'],
 
     // The full inquiry goes here, and only here.
     'to' => 'contact@ntacpa.com',

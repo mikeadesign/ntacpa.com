@@ -26,6 +26,9 @@ export const site = {
      (Aug 2026) — same value as licensureJurisdiction above, confirmed as its
      own answer, not inferred from it. */
   governingLawState: 'Illinois',
+  /* Cloudflare Turnstile site key for the contact form. Public by design: it
+     ships in the page. The matching secret key lives only on the web host. */
+  turnstileSiteKey: '0x4AAAAAAG-PXL05CYNd6FhV',
   /* Both legal pages. Nicholas approved them on December 22, 2026. */
   legalEffectiveDate: 'December 22, 2026',
 } as const;
