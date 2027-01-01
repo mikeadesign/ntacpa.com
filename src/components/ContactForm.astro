@@ -250,6 +250,24 @@ const taxNotice = legalLinks[1]!;
       error.hidden = false;
     };
 
+    // The web host's bot check can answer a POST with 409 and a script that sets
+    // a cookie and reloads. fetch never runs that script, so set the cookie here
+    // and send once more. The host blocks before contact.php runs, so the
+    // Turnstile token is still unused. The number in the cookie name can change.
+    const post = async (body: FormData): Promise<Response> => {
+      const send = () =>
+        fetch(endpoint, { method: 'POST', headers: { Accept: 'application/json' }, body });
+
+      const response = await send();
+      if (response.status !== 409) return response;
+
+      const cookie = /document\.cookie\s*=\s*"(humans_\d+=\d+)"/.exec(await response.text())?.[1];
+      if (!cookie) return response;
+
+      document.cookie = `${cookie}; path=/; SameSite=Lax`;
+      return send();
+    };
+
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       error.hidden = true;
@@ -272,11 +290,7 @@ const taxNotice = legalLinks[1]!;
       submit.textContent = 'Sending…';
 
       try {
-        const response = await fetch(endpoint, {
-          method: 'POST',
-          headers: { Accept: 'application/json' },
-          body: data,
-        });
+        const response = await post(data);
         if (response.status === 503) {
           show(unavailable);
           return;
