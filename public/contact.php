@@ -143,6 +143,25 @@ function turnstile_result(string $secret, string $token, string $ip, string $url
 }
 
 /**
+ * The inquiry's subject line, with the visitor's name cut to 60 characters. The
+ * name is already free of control characters. Anything beyond plain ASCII is
+ * sent as MIME encoded words of whole UTF-8 characters, folded to stay short.
+ */
+function inquiry_subject(string $name): string
+{
+    preg_match('/^.{0,60}/us', $name, $short);
+    $subject = 'Website inquiry from ' . trim($short[0]);
+    if (preg_match('/[^\x20-\x7E]|=\?/', $subject) !== 1) {
+        return $subject;
+    }
+    preg_match_all('/.{1,10}/us', $subject, $chunks);
+    return implode("\r\n ", array_map(
+        static fn (string $chunk): string => '=?UTF-8?B?' . base64_encode($chunk) . '?=',
+        $chunks[0]
+    ));
+}
+
+/**
  * Sends one message through a signed in SMTP mailbox over TLS (port 465).
  * Returns an empty string on success, or what failed. Never includes the password.
  */
@@ -319,7 +338,7 @@ if (
 }
 
 $text = "Name: {$name}\nEmail: {$email}\n\n{$message}\n";
-if (!send_mail($config, $to, $from, 'Website inquiry', $text, $email)) {
+if (!send_mail($config, $to, $from, inquiry_subject($name), $text, $email)) {
     error_log('[contact] could not send the inquiry');
     respond(500, 'send');
 }
