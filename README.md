@@ -53,6 +53,9 @@ inquiry to the practice and keeps no copy. To turn it on:
    to the host as `nta-contact-config.php`, beside `public_html` rather than
    inside it, and add the Turnstile secret key.
 4. Make sure the `contact@ntacpa.com` mailbox exists and the domain has SPF.
+5. If the host refuses PHP `mail()`, set `smtp_password` in the settings file
+   to send through the mailbox over SMTP instead. Failures are logged in
+   `error_log` on the host.
 
 It needs PHP, so it does not send from `npm run dev` or the GitHub Pages
 preview.
