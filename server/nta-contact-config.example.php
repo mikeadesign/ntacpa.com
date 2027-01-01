@@ -19,6 +19,14 @@ return [
     // Sender address. Keep it on ntacpa.com so SPF and DKIM match.
     'from' => 'contact@ntacpa.com',
 
+    // Send through the mailbox above instead of PHP mail(). Fill in the mailbox
+    // password here, on the host only. Empty uses mail(). cPanel > Email
+    // Accounts > Connect Devices shows the SMTP host and the SSL port.
+    'smtp_host' => 'mail.ntacpa.com',
+    'smtp_port' => 465,
+    'smtp_user' => 'contact@ntacpa.com',
+    'smtp_password' => '',
+
     // One line "new inquiry" notice with no name or message. '' switches it off.
     'alert_to' => 'ntainc@att.net',
 

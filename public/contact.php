@@ -142,8 +142,51 @@ function turnstile_result(string $secret, string $token, string $ip, string $url
     return is_array($result) && ($result['success'] ?? false) === true ? $result : null;
 }
 
-/** Plain text mail. Every header value here comes from config or a validated address. */
-function send_mail(string $to, string $from, string $subject, string $text, string $replyTo = ''): bool
+/**
+ * Sends one message through a signed in SMTP mailbox over TLS (port 465).
+ * Returns an empty string on success, or what failed. Never includes the password.
+ */
+function smtp_send(array $smtp, string $from, string $to, string $message): string
+{
+    $socket = @stream_socket_client("ssl://{$smtp['host']}:{$smtp['port']}", $errno, $errstr, 15);
+    if ($socket === false) {
+        return "connect failed: {$errstr} " . (error_get_last()['message'] ?? '');
+    }
+    stream_set_timeout($socket, 15);
+
+    // Sends a line, if any, then reads the reply and checks its status code.
+    $step = static function (?string $line, string $expect, string $label) use ($socket): string {
+        if ($line !== null && @fwrite($socket, $line . "\r\n") === false) {
+            return "{$label}: write failed";
+        }
+        do {
+            $reply = fgets($socket, 515);
+        } while ($reply !== false && ($reply[3] ?? '') === '-');
+        return $reply !== false && strncmp($reply, $expect, 3) === 0
+            ? ''
+            : "{$label}: " . trim((string) $reply);
+    };
+
+    $error = $step(null, '220', 'greeting')
+        ?: $step('EHLO ntacpa.com', '250', 'EHLO')
+        ?: $step('AUTH LOGIN', '334', 'AUTH')
+        ?: $step(base64_encode($smtp['user']), '334', 'username')
+        ?: $step(base64_encode($smtp['password']), '235', 'password')
+        ?: $step("MAIL FROM:<{$from}>", '250', 'sender')
+        ?: $step("RCPT TO:<{$to}>", '250', 'recipient')
+        ?: $step('DATA', '354', 'DATA')
+        ?: $step($message . "\r\n.", '250', 'message');
+
+    @fwrite($socket, "QUIT\r\n");
+    fclose($socket);
+    return $error;
+}
+
+/**
+ * Plain text mail. Every header value here comes from config or a validated
+ * address. Uses the SMTP mailbox when the config has one, otherwise PHP mail().
+ */
+function send_mail(array $config, string $to, string $from, string $subject, string $text, string $replyTo = ''): bool
 {
     $headers = [
         'From' => 'NTA website <' . $from . '>',
@@ -154,7 +197,35 @@ function send_mail(string $to, string $from, string $subject, string $text, stri
     if ($replyTo !== '') {
         $headers['Reply-To'] = $replyTo;
     }
-    return mail($to, $subject, chunk_split(base64_encode($text)), $headers, '-f' . $from);
+    // Base64 lines never start with a dot, so SMTP needs no dot stuffing.
+    $body = chunk_split(base64_encode($text));
+
+    $password = (string) ($config['smtp_password'] ?? '');
+    if ($password !== '') {
+        $message = 'Date: ' . date(DATE_RFC2822) . "\r\n"
+            . 'Message-ID: <' . bin2hex(random_bytes(16)) . "@ntacpa.com>\r\n"
+            . "To: {$to}\r\nSubject: {$subject}\r\n";
+        foreach ($headers as $name => $value) {
+            $message .= "{$name}: {$value}\r\n";
+        }
+        $error = smtp_send([
+            'host' => (string) ($config['smtp_host'] ?? 'mail.ntacpa.com'),
+            'port' => (int) ($config['smtp_port'] ?? 465),
+            'user' => (string) ($config['smtp_user'] ?? $from),
+            'password' => $password,
+        ], $from, $to, $message . "\r\n" . rtrim($body));
+        if ($error !== '') {
+            error_log('[contact] SMTP ' . $error);
+        }
+        return $error === '';
+    }
+
+    // Some shared hosts refuse the -f sender argument, so try without it too.
+    if (@mail($to, $subject, $body, $headers, '-f' . $from) || @mail($to, $subject, $body, $headers)) {
+        return true;
+    }
+    error_log('[contact] mail() failed: ' . (error_get_last()['message'] ?? 'no reason given'));
+    return false;
 }
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
@@ -248,16 +319,16 @@ if (
 }
 
 $text = "Name: {$name}\nEmail: {$email}\n\n{$message}\n";
-if (!send_mail($to, $from, 'Website inquiry', $text, $email)) {
-    error_log('[contact] mail() refused the inquiry');
+if (!send_mail($config, $to, $from, 'Website inquiry', $text, $email)) {
+    error_log('[contact] could not send the inquiry');
     respond(500, 'send');
 }
 
 // Optional heads up to a second address. It carries nothing the visitor typed.
 // Leave alert_to empty to switch it off. A failure here does not fail the form.
 $alertTo = (string) ($config['alert_to'] ?? '');
-if ($alertTo !== '' && !send_mail($alertTo, $from, 'New website inquiry', "A new website inquiry is waiting in {$to}.\n")) {
-    error_log('[contact] mail() refused the alert');
+if ($alertTo !== '' && !send_mail($config, $alertTo, $from, 'New website inquiry', "A new website inquiry is waiting in {$to}.\n")) {
+    error_log('[contact] could not send the alert');
 }
 
 respond(200);
