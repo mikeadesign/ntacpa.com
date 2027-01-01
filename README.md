@@ -48,7 +48,7 @@ inquiry to the practice and keeps no copy. To turn it on:
 
 1. Check that the Turnstile widget in Cloudflare lists `ntacpa.com` as a
    hostname. Its site key is already in `src/data/site.ts`.
-2. Build, then upload `dist/`.
+2. Deploy (see [Production deploy](#production-deploy)).
 3. Copy [`server/nta-contact-config.example.php`](server/nta-contact-config.example.php)
    to the host as `nta-contact-config.php`, beside `public_html` rather than
    inside it, and add the Turnstile secret key.
@@ -56,6 +56,14 @@ inquiry to the practice and keeps no copy. To turn it on:
 
 It needs PHP, so it does not send from `npm run dev` or the GitHub Pages
 preview.
+
+## Production deploy
+
+Every push to `main` builds the site and uploads `dist/` to ntacpa.com over
+FTPS through [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml).
+The workflow lists the secrets and the variable it needs, and does nothing
+until `FTP_SERVER_DIR` is set. Files already on the host that the build does
+not replace are left in place. `public/.htaccess` replaces the host's copy.
 
 ## Beta preview
 
