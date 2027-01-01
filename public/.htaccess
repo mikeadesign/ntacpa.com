@@ -11,17 +11,24 @@
   # --- Canonical host + scheme -------------------------------------------
   # Force https://ntacpa.com (no www, no http). Matches `site` in
   # astro.config.mjs, and every canonical/og:url tag the build emits.
-  # One rule handles both cases in a single redirect, so a request that's
-  # wrong on both counts (http://www...) only round-trips once.
-  RewriteCond %{HTTP_HOST} !^ntacpa\.com$ [NC,OR]
-  RewriteCond %{HTTPS} off
+  # Both rules point at the final origin, so a request that's wrong on both
+  # counts (http://www...) only round-trips once.
+  RewriteCond %{HTTP_HOST} !^ntacpa\.com$ [NC]
+  RewriteRule ^ https://ntacpa.com%{REQUEST_URI} [L,R=301]
+  # X-Forwarded-Proto is checked too: behind a proxy %{HTTPS} can read "off"
+  # on TLS requests, which would loop forever.
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
   RewriteRule ^ https://ntacpa.com%{REQUEST_URI} [L,R=301]
 
   # --- Legacy URL redirects (see URL-AUDIT.md) ----------------------------
   # The old site's "Credentials" section (education/experience/training) and
   # the retired client list all fold into the new About page. The unlinked
   # contact_form.html goes to Contact, not About, since that's what it was.
-  RewriteRule ^index\.html$ / [R=301,L]
+  # index.html is matched against the raw request line: DirectoryIndex maps
+  # "/" to index.html internally, and matching the path would loop.
+  RewriteCond %{THE_REQUEST} \s/+index\.html[\s?] [NC]
+  RewriteRule ^ / [R=301,L]
   RewriteRule ^education\.html$ /about [R=301,L]
   RewriteRule ^experience\.html$ /about [R=301,L]
   RewriteRule ^training\.html$ /about [R=301,L]

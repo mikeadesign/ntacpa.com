@@ -1,0 +1,130 @@
+# Production deploy: every push to main builds the site and uploads dist/ to
+# ntacpa.com over FTPS. pages.yml is the separate GitHub Pages preview.
+#
+# Settings, under the repository's Settings > Secrets and variables > Actions:
+#   Secrets:  FTP_SERVER, FTP_USERNAME, FTP_PASSWORD
+#   Variable: FTP_SERVER_DIR, the folder that ntacpa.com is served from, as
+#             seen by the FTP account, ending in a slash ("./" when the
+#             account is limited to that folder).
+# Nothing deploys until FTP_SERVER_DIR is set.
+#
+# nta-contact-config.php lives above the web root on the host and is never
+# touched by this workflow.
+name: Deploy to production
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    if: github.ref == 'refs/heads/main' && vars.FTP_SERVER_DIR != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Two checks before anything is uploaded. The target folder must already
+      # hold an NTA home page, so a wrong FTP_SERVER_DIR cannot overwrite
+      # another site on the same host. And cPanel rewrites the PHP handler
+      # block in .htaccess on its own, so stop if the live block differs from
+      # the repo's rather than revert it.
+      - name: Check the target folder and live .htaccess
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_SERVER_DIR: ${{ vars.FTP_SERVER_DIR }}
+        run: |
+          case "$FTP_SERVER_DIR" in
+            */) ;;
+            *) echo "::error::FTP_SERVER_DIR must end in a slash."; exit 1 ;;
+          esac
+
+          # The host's FTPS certificate is a wildcard for *.webhostbox.net, so
+          # connect to FTP_SERVER's address and verify the certificate against
+          # a name the wildcard covers. TLS verification stays on.
+          CERT_NAME=ftp.webhostbox.net
+          ip=$(getent ahostsv4 "$FTP_SERVER" | awk '{print $1; exit}')
+          if [ -z "$ip" ]; then
+            echo "::error::Could not resolve FTP_SERVER."
+            exit 1
+          fi
+
+          fetch() {
+            curl --silent --show-error --fail --ssl-reqd \
+              --resolve "$CERT_NAME:21:$ip" \
+              --user "$FTP_USERNAME:$FTP_PASSWORD" \
+              "ftp://$CERT_NAME/${FTP_SERVER_DIR#./}$1" -o "$2"
+          }
+
+          if ! fetch index.html live.index.html; then
+            echo "::error::Could not read index.html in FTP_SERVER_DIR. Check the folder and the FTP account."
+            exit 1
+          fi
+          if ! grep -qi 'NTA, Inc' live.index.html; then
+            echo "::error::The index.html in FTP_SERVER_DIR is not the NTA site. Refusing to deploy over it."
+            exit 1
+          fi
+
+          set +e
+          fetch .htaccess live.htaccess
+          rc=$?
+          set -e
+
+          # 78 = remote file not found: nothing on the host to protect yet.
+          if [ "$rc" -eq 78 ]; then
+            echo "::warning::No live .htaccess on the host."
+            exit 0
+          elif [ "$rc" -ne 0 ]; then
+            echo "::error::Could not fetch the live .htaccess (curl exit $rc)."
+            exit 1
+          fi
+
+          block() {
+            tr -d '\r' < "$1" | sed -n '/php -- BEGIN cPanel-generated handler/,/php -- END cPanel-generated handler/p'
+          }
+          block live.htaccess > live.block
+          block public/.htaccess > repo.block
+
+          if [ ! -s live.block ]; then
+            echo "::warning::Live .htaccess has no cPanel handler block; deploy will add the repo's."
+          elif ! diff -u live.block repo.block; then
+            echo "::error::The cPanel PHP handler block on the host differs from public/.htaccess (- is live, + is repo). Copy the live block into public/.htaccess, commit, and re-run."
+            exit 1
+          fi
+
+          if ! diff -q <(tr -d '\r' < live.htaccess) <(tr -d '\r' < public/.htaccess) > /dev/null; then
+            echo "::warning::Live .htaccess differs from the repo outside the cPanel block; this deploy will overwrite it."
+          fi
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # No BASE_PATH or SITE_URL: production builds for the domain root.
+      - name: Build
+        run: npm run build
+
+      - name: Deploy via FTPS
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          local-dir: ./dist/
+          server-dir: ${{ vars.FTP_SERVER_DIR }}
