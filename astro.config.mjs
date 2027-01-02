@@ -10,6 +10,9 @@ export default defineConfig({
   site: process.env.SITE_URL ?? 'https://ntacpa.com',
   base: process.env.BASE_PATH ?? '/',
   trailingSlash: 'never',
+  // Astro 7 drops the spaces between inline elements by default. This keeps
+  // the earlier whitespace handling.
+  compressHTML: true,
   build: {
     // Emit /services.html rather than /services/index.html so the site drops
     // onto any plain static host without directory-index rewriting.

@@ -38,7 +38,7 @@ const documentTitle = fullTitle ?? `${title} — ${site.titleSuffix}`;
    og:url would advertise the wrong URL, and Header's active-link match
    against withBase(link.href) (which never has ".html") would silently
    never fire. Strip it once here and use the clean path for both. */
-const routePath = Astro.url.pathname.replace(/\.html$/, '') || '/';
+const routePath = Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '') || '/';
 const canonical = new URL(routePath, Astro.site);
 
 /* A non-root base means this is the GitHub Pages beta preview build, not
