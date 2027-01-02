@@ -198,6 +198,12 @@ const taxNotice = legalLinks[1]!;
       width: 100%;
     }
   }
+
+  @media (max-width: 420px) {
+    .form {
+      padding-inline: 16px;
+    }
+  }
 </style>
 
 <script>
@@ -234,7 +240,8 @@ const taxNotice = legalLinks[1]!;
         widgetId = turnstileWindow.turnstile?.render(challenge, {
           sitekey: challenge.dataset.sitekey!,
           action: 'contact',
-          size: 'flexible',
+          // The flexible widget is never narrower than 300px.
+          size: challenge.clientWidth < 300 ? 'compact' : 'flexible',
           theme: 'light',
         });
       });
