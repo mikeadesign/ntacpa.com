@@ -60,6 +60,17 @@ const preview = isPreviewBuild();
    and the beta link never pollute production traffic data. */
 const GA_MEASUREMENT_ID = 'G-SQ5BYHD541';
 const isProduction = import.meta.env.PROD && !preview;
+
+/* Business details for search engines. No street address, on purpose. */
+const businessData = {
+  '@context': 'https://schema.org',
+  '@type': 'AccountingService',
+  name: site.name,
+  url: new URL(withBase('/'), Astro.site).href,
+  telephone: `+1-${site.phone}`,
+  email: site.email,
+  areaServed: site.serviceArea,
+};
 ---
 
 <!doctype html>
@@ -110,6 +121,8 @@ const isProduction = import.meta.env.PROD && !preview;
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content={new URL(withBase('/og-image.png'), Astro.site)} />
 
+
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(businessData)} />
   </head>
   <body>
     <a href="#main" class="skip-link">Skip to content</a>
