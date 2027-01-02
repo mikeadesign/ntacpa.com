@@ -15,7 +15,8 @@ export const site = {
   phone: '312-339-3750',
   phoneHref: 'tel:3123393750',
   serviceArea: 'Chicago area, plus remote clients nationwide',
-  copyright: '© 2026 NTA, Inc. Certified Public Accountant since 1983.',
+  /* The year is filled in at build time, so it follows the latest deploy. */
+  copyright: `© ${new Date().getFullYear()} NTA, Inc. Certified Public Accountant since 1983.`,
   titleSuffix: 'NTA, Inc., CPA',
   /* Confirmed by Nicholas directly (Aug 2026) — appears in the footer and
      the tax advice notice. A separate legal question from `governingLawState`
