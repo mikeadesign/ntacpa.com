@@ -54,7 +54,7 @@
 
   /* ── Type families ── */
   --font-display: 'Spectral', Georgia, 'Times New Roman', serif;
-  --font-text: 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-text: 'Archivo Variable', 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   /* ── Display scale ───────────────────────────────────────────────────────
      Each clamp runs from the 390px mobile reference value up to the desktop
