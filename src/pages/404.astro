@@ -1,0 +1,51 @@
+---
+import Base from '../layouts/Base.astro';
+import { ctaHref, ctaLabel } from '../data/site';
+import { withBase } from '../utils/url';
+---
+
+<Base title="Page not found" description="There is no page at this address.">
+  <section class="section">
+    <div class="container">
+      <h1 class="h1 missing__title">Page not found</h1>
+      {/* Page opener: the one horizontal gold rule on this page. */}
+      <hr class="gold-rule missing__rule" />
+      <p class="lead measure-44 missing__lead">
+        There is no page at this address. It may be an old link or a typing mistake.
+      </p>
+      <div class="missing__actions">
+        <a href={withBase('/')} class="btn btn--navy btn--md btn--block-mobile">Go to the home page</a>
+        <a href={withBase(ctaHref)} class="btn btn--outline btn--block-mobile">{ctaLabel}</a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .missing__title {
+    font-size: var(--type-h1-contact);
+    margin-bottom: 22px;
+  }
+
+  .missing__rule {
+    margin: 0 0 22px;
+  }
+
+  .missing__lead {
+    margin-bottom: 32px;
+  }
+
+  .missing__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+  }
+
+  @media (max-width: 620px) {
+    .missing__actions {
+      flex-direction: column;
+      align-items: stretch;
+    }
+  }
+</style>

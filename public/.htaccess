@@ -5,6 +5,9 @@
 </IfModule>
 # php -- END cPanel-generated handler, do not edit
 
+# Our own page for missing addresses, in place of the host's default.
+ErrorDocument 404 /404.html
+
 <IfModule mod_rewrite.c>
   RewriteEngine On
 
