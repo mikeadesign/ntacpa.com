@@ -5,6 +5,9 @@
 </IfModule>
 # php -- END cPanel-generated handler, do not edit
 
+# Our own page for missing addresses, in place of the host's default.
+ErrorDocument 404 /404.html
+
 <IfModule mod_rewrite.c>
   RewriteEngine On
 
@@ -35,6 +38,11 @@
   RewriteRule ^clients\.html$ /about [R=301,L]
   RewriteRule ^contact_form\.html$ /contact [R=301,L]
 
+  # --- No trailing slash --------------------------------------------------
+  # /services/ goes to /services. Real folders keep their slash.
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^(.+)/$ https://ntacpa.com/$1 [R=301,L]
+
   # --- Serve extensionless paths from their .html file --------------------
   # Internal links are written as /services, /about, etc. (see
   # src/utils/url.ts), but the build emits /services.html on disk. Netlify/
@@ -44,5 +52,7 @@
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
   RewriteCond %{REQUEST_FILENAME}\.html -f
-  RewriteRule ^(.*)$ $1.html [L]
+  # Every page sits at the root. Matching a slash here would also match
+  # /services/x against services.html and loop until Apache returns a 500.
+  RewriteRule ^([^/]+)$ $1.html [L]
 </IfModule>
