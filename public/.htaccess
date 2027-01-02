@@ -56,3 +56,19 @@ ErrorDocument 404 /404.html
   # /services/x against services.html and loop until Apache returns a 500.
   RewriteRule ^([^/]+)$ $1.html [L]
 </IfModule>
+
+# --- Security and caching headers ---------------------------------------
+<IfModule mod_headers.c>
+  # One day to start, because browsers remember it. Raise it once the site
+  # has run on HTTPS without trouble. "always" covers redirects too.
+  Header always set Strict-Transport-Security "max-age=86400"
+  Header set X-Content-Type-Options "nosniff"
+  Header set X-Frame-Options "SAMEORIGIN"
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+
+  # Pages are checked with the server on each visit, so a deploy shows at
+  # once. public/_astro/.htaccess gives the hashed build files a year.
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
